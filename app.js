@@ -22,16 +22,31 @@
   const folio = () => p('folio', `${RULES.BIRTH} 年生，台灣`);
   const heading = (kicker, title) => [p('eyebrow kicker', kicker), el('h1', { className: 'title', textContent: title })];
 
-  function figures(before) {
-    return el('div', { className: 'figures' }, [['隱私', 'privacy'], ['自主權', 'autonomy']].map(([label, key]) => {
+  // 上方的分數；有 before 就從之前的分數開始
+  function scores(before) {
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return el('div', { className: 'scores' }, [['隱私', 'privacy'], ['自主權', 'autonomy']].map(([label, key]) => {
+      const to = life[key], from = before ? before[key] : to;
+      const num = el('b', { textContent: to });
       const bar = el('span');
-      bar.style.width = life[key] + '%';
-      const diff = before ? life[key] - before[key] : 0;
+      bar.style.width = to + '%';
+      if (from !== to && !still) {
+        num.textContent = from;
+        bar.animate([{ width: from + '%' }, { width: to + '%' }], 600);
+        let start;
+        const tick = now => {
+          start ??= now;
+          const t = Math.min(1, (now - start) / 600);
+          num.textContent = Math.round(from + (to - from) * t);
+          if (t < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }
       return el('div', {},
         el('span', { className: 'eyebrow', textContent: label }),
-        el('b', { textContent: life[key] }),
-        el('i', {}, bar),
-        before && el('span', { className: 'delta', textContent: diff ? `${before[key]} → ${life[key]}（${diff > 0 ? '+' : '−'}${Math.abs(diff)}）` : '沒有變' }));
+        num,
+        before && el('span', { className: 'delta', textContent: to === from ? '沒有變' : `${to > from ? '+' : '−'}${Math.abs(to - from)}` }),
+        el('i', {}, bar));
     }));
   }
 
@@ -47,22 +62,20 @@
   function birth() {
     life = RULES.newLife();
     const row = (label, text) => el('div', { className: 'row' }, el('h2', { className: 'eyebrow', textContent: label }), p('', text));
-    show(band(life.name), page(
+    show(band(life.name), scores(), page(
       folio(),
       ...heading('出生', '你出生了'),
       row('爸媽', life.shares ? '很愛把小孩的照片放上網' : '不愛把小孩的照片放上網'),
       row('家裡', life.rich ? '有錢' : '沒錢，有些東西買不起'),
-      figures(),
       el('div', { className: 'choices' }, button('長大', event, 'primary'))));
   }
 
   function event() {
     const e = life.queue[life.step];
-    show(band(life.name), page(
+    show(band(life.name), scores(), page(
       folio(),
       ...heading(e.age, e.title),
       p('lead drop', e.body),
-      figures(),
       el('div', { className: 'choices' }, e.options.map((o, i) => {
         const why = RULES.blocked(life, o);
         const b = button(o.label, () => result(i));
@@ -85,11 +98,10 @@
       more.replaceChildren(button(last ? '看結局' : '下一題', last ? ending : event, 'primary'));
       fact.scrollIntoView({ behavior: 'smooth' });
     }, 'primary'));
-    show(band(life.name), page(
+    show(band(life.name), scores(before), page(
       folio(),
       ...heading('你選了', o.label),
       o.text && p('lead', o.text),
-      figures(before),
       more));
   }
 
@@ -110,7 +122,7 @@
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     }, 'primary');
-    show(el('div', { className: 'strip' }), page(
+    show(el('div', { className: 'strip' }), scores(), page(
       el('h1', { className: 'story-title', textContent: '系統眼中的你' }),
       p('byline', years),
       p('byline', `活到 ${end.age} 歲，過世年齡是遊戲設定`),
@@ -119,7 +131,6 @@
       el('div', { className: 'linked' },
         el('h2', { className: 'eyebrow', textContent: '拼起來認出你的' }),
         p('', LINKED.fact, ' ', link(LINKED.source, '來源'))),
-      figures(),
       row('現在就能做的一件事', end.action.text, ' ', end.action.url && link(end.action.url, end.action.url)),
       el('div', { className: 'choices' }, share, button('再活一次', birth))));
   }
