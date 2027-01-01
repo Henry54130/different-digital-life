@@ -7,7 +7,7 @@ const EVENTS = [
     body: '爸媽把你滿週歲的照片放上 Facebook。姓名、生日、在哪裡慶生，都寫在上面。你還不會講話。',
     onlyIf: 'shares',
     options: [{ label: '繼續', p: -8, has: 'photo' }],
-    fact: '英國的 Barclays 銀行預測，十年後年輕人遇到的身分詐騙，有三分之二跟爸媽曬小孩有關。',
+    fact: '英國的 Barclays 銀行在 2018 年預測，到了 2030 年，年輕人遇到的身分詐騙會有三分之二跟爸媽曬小孩有關。',
     source: 'https://www.bbc.com/news/education-44153754',
     other: '只傳給家人的私人相簿',
   },
